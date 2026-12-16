@@ -51,6 +51,8 @@ impl Default for Tts {
 #[derive(Clone, Deserialize, Serialize)]
 struct TikTok {
     username: String,
+    #[serde(rename = "eulerApiKey", default)]
+    euler_api_key: String,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -687,5 +689,6 @@ mod tests {
         let cfg: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(cfg["display"]["fontSize"], 28);
         assert_eq!(cfg["tts"]["enabled"], false);
+        assert_eq!(cfg["tiktok"]["eulerApiKey"], "");
     }
 }

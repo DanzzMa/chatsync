@@ -1,7 +1,8 @@
 {
   "port": 6975,
   "tiktok": {
-    "username": ""
+    "username": "",
+    "eulerApiKey": ""
   },
   "youtube": {
     "channelId": "",

@@ -47,6 +47,11 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: no
 <label>Username</label>
 <input type="text" name="tiktok.username" placeholder="Kosongkan untuk skip">
 </div>
+<div class="field">
+<label>Euler API Key (Opsional)</label>
+<input type="text" name="tiktok.eulerApiKey" placeholder="Cadangan API jika direct putus">
+<div class="hint">Fallback provider untuk TikTok live connection</div>
+</div>
 </div>
 <div class="section">
 <h2>YouTube</h2>
@@ -168,6 +173,7 @@ async function load() {
     const cfg = await res.json();
     setVal('port', cfg.port);
     setVal('tiktok.username', cfg.tiktok.username);
+    setVal('tiktok.eulerApiKey', cfg.tiktok.eulerApiKey ?? '');
     setVal('youtube.channelId', cfg.youtube.channelId);
     setVal('youtube.handle', cfg.youtube.handle);
     setVal('tts.enabled', cfg.tts?.enabled ?? false);
@@ -194,7 +200,7 @@ form.addEventListener('submit', async (e) => {
   submit.textContent = 'Menyimpan...';
   const cfg = {
     port: getVal('port'),
-    tiktok: { username: getVal('tiktok.username') },
+    tiktok: { username: getVal('tiktok.username'), eulerApiKey: getVal('tiktok.eulerApiKey') },
     youtube: { channelId: getVal('youtube.channelId'), handle: getVal('youtube.handle') },
     tts: {
       enabled: getVal('tts.enabled'),
