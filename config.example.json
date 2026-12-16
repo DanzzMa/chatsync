@@ -15,7 +15,8 @@
     "align": "left",
     "theme": "dark",
     "showAvatar": true,
-    "showPlatform": true
+    "showPlatform": true,
+    "template": "clean"
   },
   "tts": {
     "enabled": false,

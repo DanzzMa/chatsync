@@ -32,6 +32,12 @@
   .msg.gift { background:rgba(139,92,246,.65); }
   .msg.member { background:rgba(16,185,129,.55); }
   .msg img.gift-icon { width:1.5em; height:1.5em; object-fit:contain; flex:none; margin-left:-4px; }
+  /* Bubble: compact pill, no blur. Boxed: squared card + platform accent. */
+  body.template-bubble .msg { border-radius:999px; padding:7px 13px; background:rgba(20,20,25,.82); box-shadow:none; backdrop-filter:none; }
+  body.template-boxed .msg { border-radius:3px; border-left:5px solid #25f4ee; background:rgba(8,8,12,.9); backdrop-filter:none; }
+  body.template-boxed .msg.youtube { border-left-color:#ff0000; }
+  body.template-boxed .msg.gift { border-left-color:#a78bfa; }
+  body.template-boxed .msg.member { border-left-color:#34d399; }
 </style>
 </head>
 <body>
@@ -49,6 +55,10 @@ function applyConfig(c) {
   r.setProperty('--font-family', cfg.fontFamily);
   r.setProperty('--align', cfg.align === 'right' ? 'flex-end' : 'flex-start');
   document.body.classList.toggle('light', cfg.theme === 'light');
+  document.body.classList.remove('template-clean', 'template-bubble', 'template-boxed');
+  const fromUrl = new URLSearchParams(location.search).get('template');
+  const template = ['clean', 'bubble', 'boxed'].includes(fromUrl) ? fromUrl : cfg.template;
+  document.body.classList.add('template-' + (['clean', 'bubble', 'boxed'].includes(template) ? template : 'clean'));
 }
 
 function speak(m) {

@@ -71,6 +71,12 @@ struct Display {
     theme: String,
     show_avatar: bool,
     show_platform: bool,
+    #[serde(default = "default_template")]
+    template: String,
+}
+
+fn default_template() -> String {
+    "clean".into()
 }
 
 #[derive(Clone, Serialize)]

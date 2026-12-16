@@ -113,6 +113,15 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: no
 <option value="light">Light</option>
 </select>
 </div>
+<div class="field">
+<label>Template overlay</label>
+<select name="display.template" required>
+<option value="clean">Clean</option>
+<option value="bubble">Bubble</option>
+<option value="boxed">Boxed</option>
+</select>
+<div class="hint">OBS URL dapat override: <code>?template=bubble</code></div>
+</div>
 <div class="field checkbox-group">
 <input type="checkbox" name="display.showAvatar" id="showAvatar">
 <label for="showAvatar">Show Avatar</label>
@@ -168,6 +177,7 @@ async function load() {
     setVal('display.fontFamily', cfg.display.fontFamily);
     setVal('display.align', cfg.display.align);
     setVal('display.theme', cfg.display.theme);
+    setVal('display.template', cfg.display.template ?? 'clean');
     setVal('display.showAvatar', cfg.display.showAvatar);
     setVal('display.showPlatform', cfg.display.showPlatform);
   } catch (e) {
@@ -196,6 +206,7 @@ form.addEventListener('submit', async (e) => {
       fontFamily: getVal('display.fontFamily'),
       align: getVal('display.align'),
       theme: getVal('display.theme'),
+      template: getVal('display.template'),
       showAvatar: getVal('display.showAvatar'),
       showPlatform: getVal('display.showPlatform'),
     },
