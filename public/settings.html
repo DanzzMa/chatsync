@@ -61,6 +61,26 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: no
 </div>
 </div>
 <div class="section">
+<h2>Text-to-Speech</h2>
+<div class="field checkbox-group">
+<input type="checkbox" name="tts.enabled" id="ttsEnabled">
+<label for="ttsEnabled">Aktifkan TTS di OBS overlay</label>
+</div>
+<div class="field checkbox-group">
+<input type="checkbox" name="tts.giftsOnly" id="ttsGiftsOnly">
+<label for="ttsGiftsOnly">Hanya gift / Super Chat</label>
+</div>
+<div class="field">
+<label>Kecepatan suara (0.5–2)</label>
+<input type="number" name="tts.rate" min="0.5" max="2" step="0.1">
+</div>
+<div class="field">
+<label>Volume (0–1)</label>
+<input type="number" name="tts.volume" min="0" max="1" step="0.1">
+<div class="hint">Suara memakai voice Windows/Chromium. Browser Source OBS harus aktif audionya.</div>
+</div>
+</div>
+<div class="section">
 <h2>Display</h2>
 <div class="field">
 <label>Max chat history</label>
@@ -138,6 +158,10 @@ async function load() {
     setVal('tiktok.username', cfg.tiktok.username);
     setVal('youtube.channelId', cfg.youtube.channelId);
     setVal('youtube.handle', cfg.youtube.handle);
+    setVal('tts.enabled', cfg.tts?.enabled ?? false);
+    setVal('tts.giftsOnly', cfg.tts?.giftsOnly ?? false);
+    setVal('tts.rate', cfg.tts?.rate ?? 1);
+    setVal('tts.volume', cfg.tts?.volume ?? 1);
     setVal('display.max', cfg.display.max);
     setVal('display.ttl', cfg.display.ttl);
     setVal('display.fontSize', cfg.display.fontSize);
@@ -159,6 +183,12 @@ form.addEventListener('submit', async (e) => {
     port: getVal('port'),
     tiktok: { username: getVal('tiktok.username') },
     youtube: { channelId: getVal('youtube.channelId'), handle: getVal('youtube.handle') },
+    tts: {
+      enabled: getVal('tts.enabled'),
+      giftsOnly: getVal('tts.giftsOnly'),
+      rate: getVal('tts.rate'),
+      volume: getVal('tts.volume'),
+    },
     display: {
       max: getVal('display.max'),
       ttl: getVal('display.ttl'),

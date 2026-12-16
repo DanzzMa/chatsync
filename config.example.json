@@ -16,5 +16,11 @@
     "theme": "dark",
     "showAvatar": true,
     "showPlatform": true
+  },
+  "tts": {
+    "enabled": false,
+    "giftsOnly": false,
+    "rate": 1.0,
+    "volume": 1.0
   }
 }

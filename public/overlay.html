@@ -39,9 +39,11 @@
 <script>
 const box = document.getElementById('chat');
 let cfg = { max:40, ttl:20, fontSize:28, fontFamily:'system-ui,sans-serif', align:'left', showAvatar:true, showPlatform:true };
+let tts = { enabled:false, giftsOnly:false, rate:1, volume:1 };
 
 function applyConfig(c) {
-  cfg = { ...cfg, ...c };
+  cfg = { ...cfg, ...(c.display || c) };
+  tts = { ...tts, ...(c.tts || {}) };
   const r = document.documentElement.style;
   r.setProperty('--font-size', cfg.fontSize + 'px');
   r.setProperty('--font-family', cfg.fontFamily);
@@ -49,7 +51,17 @@ function applyConfig(c) {
   document.body.classList.toggle('light', cfg.theme === 'light');
 }
 
+function speak(m) {
+  if (!tts.enabled || (tts.giftsOnly && m.msg_type !== 'gift') || !('speechSynthesis' in window)) return;
+  const utterance = new SpeechSynthesisUtterance(`${m.user}: ${m.text}`.slice(0, 280));
+  utterance.lang = 'id-ID';
+  utterance.rate = Math.max(.5, Math.min(2, Number(tts.rate) || 1));
+  utterance.volume = Math.max(0, Math.min(1, Number(tts.volume) || 1));
+  speechSynthesis.speak(utterance);
+}
+
 function add(m) {
+  speak(m);
   const el = document.createElement('div');
   el.className = 'msg ' + (m.platform === 'youtube' ? 'youtube' : 'tiktok');
   

@@ -24,6 +24,28 @@ struct Config {
     tiktok: TikTok,
     youtube: Youtube,
     display: Display,
+    #[serde(default)]
+    tts: Tts,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Tts {
+    enabled: bool,
+    gifts_only: bool,
+    rate: f32,
+    volume: f32,
+}
+
+impl Default for Tts {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            gifts_only: false,
+            rate: 1.0,
+            volume: 1.0,
+        }
+    }
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -168,8 +190,8 @@ async fn api_settings(
     Ok("ok")
 }
 
-async fn config_handler(State(state): State<AppState>) -> Json<Display> {
-    Json(state.config.display.clone())
+async fn config_handler(State(state): State<AppState>) -> Json<Config> {
+    Json((*state.config).clone())
 }
 
 #[derive(Deserialize)]
@@ -652,6 +674,7 @@ mod tests {
             .unwrap();
         let body = axum::body::to_bytes(res.into_body(), 1024).await.unwrap();
         let cfg: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(cfg["fontSize"], 28);
+        assert_eq!(cfg["display"]["fontSize"], 28);
+        assert_eq!(cfg["tts"]["enabled"], false);
     }
 }
