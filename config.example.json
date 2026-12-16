@@ -1,0 +1,20 @@
+{
+  "port": 6975,
+  "tiktok": {
+    "username": ""
+  },
+  "youtube": {
+    "channelId": "",
+    "handle": ""
+  },
+  "display": {
+    "max": 40,
+    "ttl": 20,
+    "fontSize": 28,
+    "fontFamily": "Inter, 'Segoe UI', system-ui, sans-serif",
+    "align": "left",
+    "theme": "dark",
+    "showAvatar": true,
+    "showPlatform": true
+  }
+}

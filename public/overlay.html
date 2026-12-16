@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Chat Overlay</title>
+<style>
+  :root { --font-size:28px; --font-family:system-ui,sans-serif; --align:flex-start; --name-color:#fff; --text-color:#fff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:transparent; overflow:hidden; }
+  #chat {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    justify-content:flex-end; align-items:var(--align); gap:8px;
+    padding:16px 20px 28px; font-family:var(--font-family);
+    mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%);
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%);
+  }
+  .msg {
+    display:flex; align-items:center; gap:10px; max-width:100%;
+    padding:8px 14px; border-radius:12px; font-size:var(--font-size); line-height:1.25;
+    background:rgba(10,10,14,.55); backdrop-filter:blur(4px);
+    box-shadow:0 4px 18px rgba(0,0,0,.35); color:var(--text-color);
+    animation:in .22s ease-out both;
+  }
+  body.light .msg { background:rgba(255,255,255,.78); --text-color:#111; --name-color:#111; }
+  @keyframes in { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
+  .msg img.avatar { width:1.35em; height:1.35em; border-radius:50%; object-fit:cover; flex:none; }
+  .msg .tag { font-size:.6em; font-weight:800; padding:2px 6px; border-radius:5px; color:#fff; flex:none; }
+  .msg.tiktok .tag { background:#fe2c55; }
+  .msg.youtube .tag { background:#ff0000; }
+  .msg .name { font-weight:700; color:var(--name-color); flex:none; }
+  .msg .text { overflow-wrap:anywhere; min-width:0; }
+</style>
+</head>
+<body>
+<div id="chat"></div>
+<script>
+const box = document.getElementById('chat');
+let cfg = { max:40, ttl:20, fontSize:28, fontFamily:'system-ui,sans-serif', align:'left', showAvatar:true, showPlatform:true };
+
+function applyConfig(c) {
+  cfg = { ...cfg, ...c };
+  const r = document.documentElement.style;
+  r.setProperty('--font-size', cfg.fontSize + 'px');
+  r.setProperty('--font-family', cfg.fontFamily);
+  r.setProperty('--align', cfg.align === 'right' ? 'flex-end' : 'flex-start');
+  document.body.classList.toggle('light', cfg.theme === 'light');
+}
+
+function add(m) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + (m.platform === 'youtube' ? 'youtube' : 'tiktok');
+
+  if (cfg.showAvatar && m.avatar) {
+    const img = document.createElement('img');
+    img.className = 'avatar';
+    img.src = m.avatar;
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.remove();
+    el.append(img);
+  }
+  if (cfg.showPlatform) {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.textContent = m.platform === 'youtube' ? 'YT' : 'TT';
+    el.append(tag);
+  }
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.style.color = m.color || '';
+  name.textContent = (m.owner ? '👑 ' : '') + m.user;
+  const text = document.createElement('span');
+  text.className = 'text';
+  text.textContent = ': ' + m.text;
+  el.append(name, text);
+
+  box.append(el);
+  while (box.children.length > cfg.max) box.firstElementChild.remove();
+  setTimeout(() => el.remove(), cfg.ttl * 1000);
+}
+
+fetch('/config').then(r => r.json()).then(applyConfig).catch(() => {});
+const es = new EventSource('/events');
+es.onmessage = (e) => {
+  try { add(JSON.parse(e.data)); } catch (_) { /* ignore malformed frame */ }
+};
+</script>
+</body>
+</html>
