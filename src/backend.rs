@@ -156,6 +156,7 @@ struct AppState {
     config: Arc<Config>,
     overlay: Arc<String>,
     settings_html: String,
+    studio_html: String,
 }
 
 fn push(state: &AppState, msg: Msg) {
@@ -183,6 +184,10 @@ async fn popout_page(State(state): State<AppState>) -> Html<String> {
 
 async fn settings_page(State(state): State<AppState>) -> Html<String> {
     Html(state.settings_html.clone())
+}
+
+async fn studio_page(State(state): State<AppState>) -> Html<String> {
+    Html(state.studio_html.clone())
 }
 
 async fn api_config(State(state): State<AppState>) -> Json<Config> {
@@ -567,6 +572,8 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or_else(|_| include_str!("../public/overlay.html").to_string());
     let settings_html = std::fs::read_to_string("public/settings.html")
         .unwrap_or_else(|_| include_str!("../public/settings.html").to_string());
+    let studio_html = std::fs::read_to_string("public/studio.html")
+        .unwrap_or_else(|_| include_str!("../public/studio.html").to_string());
 
     let (tx, _) = broadcast::channel(256);
     let state = AppState {
@@ -575,6 +582,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         config: Arc::new(cfg.clone()),
         overlay: Arc::new(overlay),
         settings_html,
+        studio_html,
     };
 
     if cfg.tiktok.username.is_empty() {
@@ -596,6 +604,7 @@ pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
         .route("/", get(index))
         .route("/popout", get(popout_page))
         .route("/settings", get(settings_page))
+        .route("/studio", get(studio_page))
         .route("/api/config", get(api_config))
         .route("/api/settings", axum::routing::post(api_settings))
         .route("/config", get(config_handler))
@@ -641,6 +650,7 @@ mod tests {
         Router::new()
             .route("/", get(index))
             .route("/settings", get(settings_page))
+        .route("/studio", get(studio_page))
             .route("/api/config", get(api_config))
             .route("/api/settings", axum::routing::post(api_settings))
             .route("/config", get(config_handler))
