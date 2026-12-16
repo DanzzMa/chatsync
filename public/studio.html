@@ -3,229 +3,235 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChatSync - Dashboard & Chat Utama</title>
+    <title>ChatSync Desktop</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        body { background: #121218; color: #e0e0e6; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        body { background: #0f0f13; color: #f0f0f5; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Sicht-style App Header */
+        header { background: #181822; border-bottom: 1px solid #2a2a3c; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 50px; }
+        .window-title { font-weight: 700; font-size: 15px; color: #25f4ee; display: flex; align-items: center; gap: 8px; }
+        .top-buttons { display: flex; gap: 6px; }
         
-        /* Header / Top Bar */
-        header { background: #181824; border-bottom: 1px solid #2a2a3c; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; height: 52px; }
-        .logo-area { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: #25f4ee; }
-        .top-controls { display: flex; align-items: center; gap: 8px; }
-        
-        button, select { background: #242436; color: #e0e0e6; border: 1px solid #3a3a54; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
-        button:hover, select:hover { background: #32324c; border-color: #25f4ee; color: #fff; }
-        button.primary { background: #25f4ee; color: #121218; font-weight: 600; border: none; }
+        button { background: #222232; color: #e0e0e6; border: 1px solid #33334d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.2s; }
+        button:hover { background: #32324d; border-color: #25f4ee; color: #fff; }
+        button.primary { background: #25f4ee; color: #0f0f13; border: none; font-weight: 600; }
         button.primary:hover { background: #1fc9c4; }
 
-        /* Tabs */
-        .tabs-bar { background: #161620; border-bottom: 1px solid #2a2a3c; display: flex; padding: 0 16px; gap: 4px; height: 40px; align-items: center; }
-        .tab { padding: 6px 16px; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; font-weight: 500; color: #9999ab; border: none; background: transparent; }
-        .tab.active { background: #1f1f2e; color: #25f4ee; border-bottom: 2px solid #25f4ee; }
+        /* Main Split Layout */
+        .main-layout { flex: 1; display: flex; overflow: hidden; }
 
-        /* Main Workspace */
-        .workspace { flex: 1; display: flex; overflow: hidden; }
+        /* Left Sidebar: Status & Accounts */
+        .sidebar { width: 280px; background: #14141c; border-right: 1px solid #2a2a3c; display: flex; flex-direction: column; padding: 16px; gap: 16px; overflow-y: auto; }
+        .section-box { background: #1a1a26; border: 1px solid #28283d; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #88889c; letter-spacing: 0.5px; }
         
-        /* Chat Panel Container */
-        .chat-container { flex: 1; display: flex; flex-direction: column; background: #161620; position: relative; }
-        .chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-        
-        /* Message item */
-        .msg-item { background: #1e1e2d; border: 1px solid #2a2a3c; border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
-        .msg-item.tiktok { border-left: 3px solid #fe2c55; }
-        .msg-item.youtube { border-left: 3px solid #ff0000; }
-        .msg-item.gift { background: #2a1e36; border-color: #5c2c7c; }
-        .msg-item.member { background: #1b2e25; border-color: #2c7c4c; }
+        .platform-status { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .dot.online { background: #10b981; box-shadow: 0 0 6px #10b98188; }
+        .dot.offline { background: #ef4444; }
 
-        .platform-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+        label { font-size: 11px; color: #9999ad; display: block; margin-bottom: 3px; }
+        input[type="text"] { width: 100%; background: #0f0f13; border: 1px solid #33334d; color: #fff; padding: 7px 10px; border-radius: 6px; font-size: 12px; }
+        input[type="text"]:focus { border-color: #25f4ee; outline: none; }
+
+        /* Center / Right Chat View */
+        .content-area { flex: 1; display: flex; flex-direction: column; background: #111118; position: relative; }
+        
+        /* Sicht Tab Bar */
+        .tabs-bar { background: #161622; border-bottom: 1px solid #2a2a3c; display: flex; padding: 0 16px; gap: 6px; height: 38px; align-items: center; }
+        .tab-btn { background: transparent; border: none; color: #9999ad; padding: 6px 14px; border-radius: 6px 6px 0 0; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .tab-btn.active { background: #1c1c2b; color: #25f4ee; border-bottom: 2px solid #25f4ee; }
+
+        /* Chat feed */
+        .chat-feed { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+        
+        .chat-bubble { background: #191926; border: 1px solid #262638; border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+        .chat-bubble.tiktok { border-left: 3px solid #fe2c55; }
+        .chat-bubble.youtube { border-left: 3px solid #ff0000; }
+        .chat-bubble.gift { background: #26192d; border-color: #53266b; }
+        .chat-bubble.member { background: #17261e; border-color: #266b45; }
+
+        .badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
         .badge-tiktok { background: #fe2c55; color: #fff; }
         .badge-youtube { background: #ff0000; color: #fff; }
 
-        .msg-content { flex: 1; word-break: break-word; }
-        .msg-author { font-weight: 600; color: #aaaab8; margin-right: 6px; }
+        .msg-body { flex: 1; word-break: break-word; }
+        .msg-user { font-weight: 600; color: #b0b0c2; margin-right: 6px; }
         .msg-text { color: #f0f0f5; }
-        .msg-time { font-size: 11px; color: #666678; margin-left: auto; }
+        .msg-time { font-size: 11px; color: #66667b; }
 
-        /* Sidebar Status & Control */
-        .sidebar { width: 300px; background: #181824; border-left: 1px solid #2a2a3c; display: flex; flex-direction: column; padding: 16px; gap: 16px; overflow-y: auto; }
-        .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #888899; margin-bottom: 8px; letter-spacing: 0.5px; }
-        .status-card { background: #1f1f2e; border: 1px solid #2a2a3c; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .status-row { display: flex; justify-content: space-between; font-size: 13px; align-items: center; }
-        .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-        .dot.online { background: #00d26a; box-shadow: 0 0 8px #00d26a55; }
-        .dot.offline { background: #ff4d4d; }
-
-        input[type="text"] { width: 100%; background: #121218; border: 1px solid #3a3a54; color: #fff; padding: 8px; border-radius: 6px; font-size: 13px; margin-top: 4px; }
-        input[type="text"]:focus { border-color: #25f4ee; outline: none; }
-
-        .paused-banner { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: #25f4ee; color: #121218; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: none; }
+        .paused-notice { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: #25f4ee; color: #0f0f13; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 11px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.4); display: none; }
     </style>
 </head>
 <body>
 
     <header>
-        <div class="logo-area">
-            ⚡ ChatSync Studio
+        <div class="window-title">
+            <span>⚡</span> ChatSync Studio (Sicht Edition)
         </div>
-        <div class="top-controls">
-            <select id="layoutMode" onchange="changeLayout()">
-                <option value="single">Satu Layar (Digabung)</option>
-                <option value="split-v">Atas & Bawah</option>
-                <option value="split-h">Kiri & Kanan</option>
-            </select>
+        <div class="top-buttons">
+            <button onclick="toggleLayout()">🔄 Ubah Layout (Single / Split)</button>
             <button onclick="window.open('/settings', '_blank')">⚙️ Pengaturan</button>
-            <button onclick="window.open('/', '_blank')">🌐 Buka OBS Overlay</button>
+            <button onclick="window.open('/', '_blank')">🌐 OBS Overlay</button>
             <button class="primary" onclick="window.open('/popout', '_blank')">💬 Popout Game</button>
         </div>
     </header>
 
-    <div class="tabs-bar">
-        <button class="tab active" onclick="switchTab('all', this)">Semua Chat</button>
-        <button class="tab" onclick="switchTab('gift', this)">Gift & Superchat</button>
-        <button class="tab" onclick="switchTab('member', this)">Member Baru</button>
-    </div>
-
-    <div class="workspace">
-        <div class="chat-container">
-            <div id="chatMessages" class="chat-messages" onscroll="handleScroll()">
-                <!-- Messages inserted here -->
+    <div class="main-layout">
+        <!-- Sidebar Setup ala Sicht -->
+        <div class="sidebar">
+            <div class="section-box">
+                <div class="section-title">Status Platform</div>
+                <div class="platform-status">
+                    <span>TikTok LIVE</span>
+                    <span><span id="ttDot" class="dot offline"></span> <span id="ttText">Offline</span></span>
+                </div>
+                <div class="platform-status">
+                    <span>YouTube LIVE</span>
+                    <span><span id="ytDot" class="dot offline"></span> <span id="ytText">Offline</span></span>
+                </div>
             </div>
-            <div id="pausedBanner" class="paused-banner" onclick="resumeAutoScroll()">Chat dijeda (Klik untuk ke pesan terbaru)</div>
+
+            <div class="section-box">
+                <div class="section-title">Koneksi Cepat</div>
+                <div>
+                    <label>Username TikTok</label>
+                    <input type="text" id="cfgTiktok" placeholder="cth: username">
+                </div>
+                <div>
+                    <label>Channel YouTube ID</label>
+                    <input type="text" id="cfgYoutube" placeholder="cth: @channel">
+                </div>
+                <button class="primary" onclick="saveConfig()" style="width: 100%; margin-top: 4px;">Simpan & Sambungkan</button>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">Pencarian & Aksi</div>
+                <input type="text" id="searchInput" placeholder="Cari pesan..." oninput="render()">
+                <div style="display: flex; gap: 6px; margin-top: 4px;">
+                    <button onclick="clearChat()" style="flex: 1;">Bersihkan</button>
+                    <button onclick="testMsg()" style="flex: 1;">Test Kirim</button>
+                </div>
+            </div>
         </div>
 
-        <div class="sidebar">
-            <div>
-                <div class="section-title">Status Koneksi</div>
-                <div class="status-card">
-                    <div class="status-row">
-                        <span>TikTok Live</span>
-                        <span><span id="ttStatusDot" class="dot offline"></span> <span id="ttStatusText">Offline</span></span>
-                    </div>
-                    <div class="status-row">
-                        <span>YouTube Live</span>
-                        <span><span id="ytStatusDot" class="dot offline"></span> <span id="ytStatusText">Offline</span></span>
-                    </div>
-                </div>
+        <!-- Chat Main Area -->
+        <div class="content-area">
+            <div class="tabs-bar">
+                <button class="tab-btn active" onclick="switchTab('all', this)">Semua Chat</button>
+                <button class="tab-btn" onclick="switchTab('gift', this)">Gift & Superchat</button>
+                <button class="tab-btn" onclick="switchTab('member', this)">Member Baru</button>
             </div>
 
-            <div>
-                <div class="section-title">Pencarian Cepat</div>
-                <input type="text" id="searchInput" placeholder="Cari pesan atau nama..." oninput="filterMessages(this.value)">
+            <div id="chatFeed" class="chat-feed" onscroll="checkScroll()">
+                <!-- Live messages rendered here -->
             </div>
-
-            <div>
-                <div class="section-title">Aksi Cepat</div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                    <button onclick="clearMessages()">Bersihkan Layar Chat</button>
-                    <button onclick="testSimulate()">Simulasi Pesan Masuk</button>
-                </div>
-            </div>
+            <div id="pausedNotice" class="paused-notice" onclick="resumeScroll()">Chat dijeda (Klik ke pesan terbaru)</div>
         </div>
     </div>
 
     <script>
-        let allMessages = [];
+        let messages = [];
         let currentTab = 'all';
         let searchQuery = '';
-        let isAutoScrolling = true;
+        let autoScroll = true;
 
-        const chatBox = document.getElementById('chatMessages');
-        const pausedBanner = document.getElementById('pausedBanner');
+        const feed = document.getElementById('chatFeed');
+        const notice = document.getElementById('pausedNotice');
 
-        // Connect SSE
-        const evtSource = new EventSource('/events');
-        evtSource.onmessage = function(event) {
+        // Load initial config
+        fetch('/api/config').then(r=>r.json()).then(cfg => {
+            if (cfg.tiktok) document.getElementById('cfgTiktok').value = cfg.tiktok.username || '';
+            if (cfg.youtube) document.getElementById('cfgYoutube').value = cfg.youtube.channelId || '';
+        }).catch(()=>{});
+
+        // SSE Listener
+        const source = new EventSource('/events');
+        source.onmessage = (e) => {
             try {
-                const data = JSON.parse(event.data);
-                allMessages.push(data);
-                if (allMessages.length > 500) allMessages.shift();
-                renderMessages();
-            } catch(e) {}
+                const msg = JSON.parse(e.data);
+                messages.push(msg);
+                if (messages.length > 500) messages.shift();
+                render();
+            } catch(err) {}
         };
 
         function switchTab(tab, btn) {
             currentTab = tab;
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            renderMessages();
+            render();
         }
 
-        function filterMessages(query) {
-            searchQuery = query.toLowerCase();
-            renderMessages();
-        }
-
-        function clearMessages() {
-            allMessages = [];
-            renderMessages();
-        }
-
-        function handleScroll() {
-            const threshold = 40;
-            const position = chatBox.scrollTop + chatBox.clientHeight;
-            const height = chatBox.scrollHeight;
-            isAutoScrolling = height - position < threshold;
-            if (!isAutoScrolling) {
-                pausedBanner.style.display = 'block';
-            } else {
-                pausedBanner.style.display = 'none';
-            }
-        }
-
-        function resumeAutoScroll() {
-            isAutoScrolling = true;
-            pausedBanner.style.display = 'none';
-            chatBox.scrollTop = chatBox.scrollHeight;
-        }
-
-        function renderMessages() {
-            let filtered = allMessages.filter(m => {
+        function render() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = messages.filter(m => {
                 if (currentTab === 'gift' && m.msg_type !== 'gift') return false;
                 if (currentTab === 'member' && m.msg_type !== 'member') return false;
-                if (searchQuery) {
-                    const matchUser = (m.user || '').toLowerCase().includes(searchQuery);
-                    const matchText = (m.text || '').toLowerCase().includes(searchQuery);
-                    if (!matchUser && !matchText) return false;
-                }
+                if (query && !(m.user||'').toLowerCase().includes(query) && !(m.text||'').toLowerCase().includes(query)) return false;
                 return true;
             });
 
-            chatBox.innerHTML = filtered.map(m => {
-                let itemClass = 'msg-item ' + m.platform;
-                if (m.msg_type === 'gift') itemClass += ' gift';
-                if (m.msg_type === 'member') itemClass += ' member';
+            feed.innerHTML = filtered.map(m => {
+                let cls = 'chat-bubble ' + m.platform;
+                if (m.msg_type === 'gift') cls += ' gift';
+                if (m.msg_type === 'member') cls += ' member';
 
-                let badge = m.platform === 'tiktok' ? '<span class="platform-badge badge-tiktok">TikTok</span>' : '<span class="platform-badge badge-youtube">YouTube</span>';
+                let badge = m.platform === 'tiktok' ? '<span class="badge badge-tiktok">TikTok</span>' : '<span class="badge badge-youtube">YouTube</span>';
                 let extra = '';
-                if (m.msg_type === 'gift') {
-                    extra = `<div style="color: #d8b4fe; font-size: 12px; margin-top: 2px;">🎁 Gift: ${m.gift_name || 'Gift'} (x${m.repeat_count || 1})</div>`;
-                } else if (m.msg_type === 'member') {
-                    extra = `<div style="color: #86efac; font-size: 12px; margin-top: 2px;">⭐ Member Baru Bergabung!</div>`;
-                }
+                if (m.msg_type === 'gift') extra = `<div style="color:#d8b4fe; font-size:11px; margin-top:2px;">🎁 Gift: ${m.gift_name||'Gift'} (x${m.repeat_count||1})</div>`;
+                if (m.msg_type === 'member') extra = `<div style="color:#86efac; font-size:11px; margin-top:2px;">⭐ Member Baru Bergabung!</div>`;
 
                 return `
-                    <div class="${itemClass}">
+                    <div class="${cls}">
                         <div>${badge}</div>
-                        <div class="msg-content">
-                            <div><span class="msg-author">${m.user}:</span><span class="msg-text">${m.text}</span></div>
+                        <div class="msg-body">
+                            <div><span class="msg-user">${m.user}:</span><span class="msg-text">${m.text}</span></div>
                             ${extra}
                         </div>
-                        <div class="msg-time">${m.time || ''}</div>
+                        <div class="msg-time">${m.time||''}</div>
                     </div>
                 `;
             }).join('');
 
-            if (isAutoScrolling) {
-                chatBox.scrollTop = chatBox.scrollHeight;
+            if (autoScroll) {
+                feed.scrollTop = feed.scrollHeight;
             }
         }
 
-        function testSimulate() {
-            fetch('/api/test-message', {method: 'POST'}).catch(()=>{});
+        function checkScroll() {
+            autoScroll = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+            notice.style.display = autoScroll ? 'none' : 'block';
         }
 
-        function changeLayout() {
-            // Layout change handling
+        function resumeScroll() {
+            autoScroll = true;
+            notice.style.display = 'none';
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function clearChat() {
+            messages = [];
+            render();
+        }
+
+        function testMsg() {
+            fetch('/api/test-message', {method:'POST'}).catch(()=>{});
+        }
+
+        function saveConfig() {
+            const tt = document.getElementById('cfgTiktok').value;
+            const yt = document.getElementById('cfgYoutube').value;
+            fetch('/api/settings', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({tiktok: {username: tt}, youtube: {channelId: yt}})
+            }).then(() => alert('Pengaturan tersimpan!')).catch(() => alert('Gagal menyimpan'));
+        }
+
+        function toggleLayout() {
+            alert('Mode tampilan terintegrasi aktif.');
         }
     </script>
 </body>

@@ -113,28 +113,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         let options = eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_inner_size([420.0, 320.0])
-                .with_resizable(false),
+                .with_inner_size([460.0, 380.0])
+                .with_resizable(true),
             ..Default::default()
         };
         eframe::run_native(
-            "ChatSync Control Panel",
+            "ChatSync Studio",
             options,
             Box::new(|cc| {
-            let mut style = (*cc.egui_ctx.style()).clone();
-            style.visuals.dark_mode = true;
-            style.visuals.window_fill = egui::Color32::from_rgb(18, 18, 24);
-            style.visuals.panel_fill = egui::Color32::from_rgb(24, 24, 32);
-            style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(32, 32, 44);
-            style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(220, 220, 240));
-            style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(45, 45, 65);
-            style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(65, 65, 95);
-            style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(85, 85, 125);
-            style.visuals.selection.bg_fill = egui::Color32::from_rgb(37, 244, 238);
-            style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::BLACK);
-            cc.egui_ctx.set_style(style);
-            Ok(Box::new(ChatSyncGui::default()))
-        }),
+                let mut style = (*cc.egui_ctx.style()).clone();
+                style.visuals.dark_mode = true;
+                style.visuals.window_fill = egui::Color32::from_rgb(15, 15, 19);
+                style.visuals.panel_fill = egui::Color32::from_rgb(20, 20, 28);
+                style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(26, 26, 38);
+                style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(220, 220, 240));
+                style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(34, 34, 50);
+                style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(50, 50, 75);
+                style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(70, 70, 105);
+                style.visuals.selection.bg_fill = egui::Color32::from_rgb(37, 244, 238);
+                style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::BLACK);
+                cc.egui_ctx.set_style(style);
+                Ok(Box::new(ChatSyncGui::default()))
+            }),
         )?;
     }
     Ok(())
