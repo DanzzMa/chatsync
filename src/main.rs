@@ -41,33 +41,48 @@ impl Default for ChatSyncGui {
 impl eframe::App for ChatSyncGui {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("ChatSync Control Panel");
-            ui.separator();
-
-            ui.label(format!("Status: {}", self.status_msg));
-            ui.add_space(10.0);
-
-            if ui.button("🌐 Buka Overlay OBS di Browser").clicked() {
-                let _ = opener::open(format!("http://127.0.0.1:{}", self.server_port));
-            }
-
-            if ui.button("⚙️ Buka Pengaturan (Settings)").clicked() {
-                let _ = opener::open(format!("http://127.0.0.1:{}/settings", self.server_port));
-            }
-
-            if ui.button("💬 Buka Popout Chat Window").clicked() {
-                let _ = opener::open(format!("http://127.0.0.1:{}/popout", self.server_port));
-            }
-
-            ui.add_space(20.0);
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("📁 Buka Folder Repo").clicked() {
-                    let _ = opener::open(".");
+                ui.heading("⚡ ChatSync Control Panel");
+            });
+            ui.add_space(4.0);
+            ui.separator();
+            ui.add_space(8.0);
+
+            ui.horizontal(|ui| {
+                ui.label("Status Server:");
+                ui.colored_label(egui::Color32::from_rgb(37, 244, 238), &self.status_msg);
+            });
+            ui.add_space(14.0);
+
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 10.0;
+                
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("🌐  Buka Overlay OBS di Browser")).clicked() {
+                    let _ = opener::open(format!("http://127.0.0.1:{}", self.server_port));
+                }
+
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("⚙️  Buka Pengaturan (Settings)")).clicked() {
+                    let _ = opener::open(format!("http://127.0.0.1:{}/settings", self.server_port));
+                }
+
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("💬  Buka Popout Chat Window")).clicked() {
+                    let _ = opener::open(format!("http://127.0.0.1:{}/popout", self.server_port));
                 }
             });
 
-            ui.add_space(30.0);
-            ui.colored_label(egui::Color32::GRAY, "ChatSync v0.1.0 - Single Binary GUI + OBS Chat Merger");
+            ui.add_space(16.0);
+            ui.separator();
+            ui.add_space(8.0);
+
+            ui.horizontal(|ui| {
+                if ui.button("📁  Buka Folder").clicked() {
+                    let _ = opener::open(".");
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.colored_label(egui::Color32::from_rgb(140, 140, 160), "v0.1.0 • Modern OBS");
+                });
+            });
         });
     }
 }
@@ -97,7 +112,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         eframe::run_native(
             "ChatSync Control Panel",
             options,
-            Box::new(|_| Ok(Box::new(ChatSyncGui::default()))),
+            Box::new(|cc| {
+            let mut style = (*cc.egui_ctx.style()).clone();
+            style.visuals.dark_mode = true;
+            style.visuals.window_fill = egui::Color32::from_rgb(18, 18, 24);
+            style.visuals.panel_fill = egui::Color32::from_rgb(24, 24, 32);
+            style.visuals.widgets.noninteractive.bg_fill = egui::Color32::from_rgb(32, 32, 44);
+            style.visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(220, 220, 240));
+            style.visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(45, 45, 65);
+            style.visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(65, 65, 95);
+            style.visuals.widgets.active.bg_fill = egui::Color32::from_rgb(85, 85, 125);
+            style.visuals.selection.bg_fill = egui::Color32::from_rgb(37, 244, 238);
+            style.visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::BLACK);
+            cc.egui_ctx.set_style(style);
+            Ok(Box::new(ChatSyncGui::default()))
+        }),
         )?;
     }
     Ok(())
