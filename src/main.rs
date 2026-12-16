@@ -56,12 +56,18 @@ struct Msg {
     id: String,
     ts: u64,
     platform: &'static str,
+    msg_type: String, // "chat" | "gift" | "member"
     user: String,
     text: String,
     color: String,
     avatar: Option<String>,
     badge: Option<String>,
     owner: bool,
+    // gift/superchat fields
+    gift_name: Option<String>,
+    gift_count: Option<i32>,
+    gift_amount: Option<String>,
+    gift_image: Option<String>,
 }
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -75,19 +81,36 @@ fn color_of(name: &str) -> String {
     COLORS[h.unsigned_abs() as usize % COLORS.len()].to_string()
 }
 
-fn new_msg(platform: &'static str, user: String, text: String, avatar: Option<String>, badge: Option<String>, owner: bool) -> Msg {
+fn new_msg(
+    platform: &'static str,
+    msg_type: String,
+    user: String,
+    text: String,
+    avatar: Option<String>,
+    badge: Option<String>,
+    owner: bool,
+    gift_name: Option<String>,
+    gift_count: Option<i32>,
+    gift_amount: Option<String>,
+    gift_image: Option<String>,
+) -> Msg {
     let ts = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
     Msg {
         id: format!("{ts}-{seq}"),
         ts,
         platform,
+        msg_type,
         color: color_of(&user),
         user,
         text,
         avatar,
         badge,
         owner,
+        gift_name,
+        gift_count,
+        gift_amount,
+        gift_image,
     }
 }
 
@@ -146,7 +169,7 @@ struct DemoQuery {
 
 async fn demo(State(state): State<AppState>, Query(q): Query<DemoQuery>) -> &'static str {
     let platform = if q.platform.as_deref() == Some("youtube") { "youtube" } else { "tiktok" };
-    push(&state, new_msg(platform, "contoh_user".into(), "Halo dari chat demo 👋".into(), None, None, false));
+    push(&state, new_msg(platform, "chat".into(), "contoh_user".into(), "Halo dari chat demo 👋".into(), None, None, false, None, None, None, None));
     "ok"
 }
 
@@ -160,21 +183,75 @@ async fn events(State(state): State<AppState>) -> Sse<impl Stream<Item = Result<
 
 fn yt_chat_handler(tx: broadcast::Sender<Msg>) -> impl Fn(ChatItem) {
     move |item: ChatItem| {
-        let text: String = item
-            .message
-            .iter()
-            .map(|m| match m {
-                MessageItem::Text(t) => t.clone(),
-                MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
-            })
-            .collect();
-        if text.is_empty() {
-            return;
-        }
         let user = item.author.name.clone().unwrap_or_else(|| "?".into());
         let avatar = item.author.thumbnail.as_ref().map(|t| t.url.clone());
         let badge = item.author.badge.as_ref().map(|b| b.label.clone());
-        let _ = tx.send(new_msg("youtube", user, text, avatar, badge, item.is_owner));
+        
+        // superchat
+        if let Some(sc) = &item.superchat {
+            let text = format!("💰 {}", sc.amount);
+            let gift_image = sc.sticker.as_ref().map(|s| s.url.clone());
+            let _ = tx.send(new_msg(
+                "youtube",
+                "gift".into(),
+                user,
+                text,
+                avatar,
+                badge,
+                item.is_owner,
+                Some("Super Chat".into()),
+                Some(1),
+                Some(sc.amount.clone()),
+                gift_image,
+            ));
+            return;
+        }
+        
+        // membership
+        if item.is_membership {
+            let text: String = item.message.iter().map(|m| match m {
+                MessageItem::Text(t) => t.clone(),
+                MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
+            }).collect();
+            let _ = tx.send(new_msg(
+                "youtube",
+                "member".into(),
+                user,
+                if text.is_empty() { "New member!".into() } else { text },
+                avatar,
+                badge,
+                item.is_owner,
+                None,
+                None,
+                None,
+                None,
+            ));
+            return;
+        }
+        
+        // regular chat
+        let text: String = item.message.iter().map(|m| match m {
+            MessageItem::Text(t) => t.clone(),
+            MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
+        }).collect();
+        
+        if text.is_empty() {
+            return;
+        }
+        
+        let _ = tx.send(new_msg(
+            "youtube",
+            "chat".into(),
+            user,
+            text,
+            avatar,
+            badge,
+            item.is_owner,
+            None,
+            None,
+            None,
+            None,
+        ));
     }
 }
 
@@ -229,7 +306,45 @@ async fn tiktok_task(username: String, tx: broadcast::Sender<Msg>) {
                 let avatar = m.user.as_ref()
                     .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
                     .and_then(|img| img.url_list.first().cloned());
-                let _ = tx.send(new_msg("tiktok", user, m.comment, avatar, None, false));
+                let _ = tx.send(new_msg("tiktok", "chat".into(), user, m.comment, avatar, None, false, None, None, None, None));
+            }
+            Ok(TikTokLiveEvent::Gift(g)) => {
+                let user = g.user.as_ref().map(|u| {
+                    if u.nickname.is_empty() { format!("user{}", u.user_id) } else { u.nickname.clone() }
+                }).unwrap_or_else(|| "?".into());
+                let avatar = g.user.as_ref()
+                    .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
+                    .and_then(|img| img.url_list.first().cloned());
+                let gift_name = g.gift_details.as_ref().map(|d| d.gift_name.clone()).filter(|s| !s.is_empty());
+                let gift_image = g.gift_details.as_ref().and_then(|d| d.icon.as_ref()).and_then(|i| i.url_list.first().cloned());
+                let count = if g.repeat_count > 0 { g.repeat_count } else { 1 };
+                let text = if let Some(ref name) = gift_name {
+                    format!("🎁 {} x{}", name, count)
+                } else {
+                    format!("🎁 Gift x{}", count)
+                };
+                let _ = tx.send(new_msg(
+                    "tiktok",
+                    "gift".into(),
+                    user,
+                    text,
+                    avatar,
+                    None,
+                    false,
+                    gift_name,
+                    Some(count),
+                    None,
+                    gift_image,
+                ));
+            }
+            Ok(TikTokLiveEvent::Join(m)) => {
+                let user = m.user.as_ref().map(|u| {
+                    if u.nickname.is_empty() { format!("user{}", u.user_id) } else { u.nickname.clone() }
+                }).unwrap_or_else(|| "?".into());
+                let avatar = m.user.as_ref()
+                    .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
+                    .and_then(|img| img.url_list.first().cloned());
+                let _ = tx.send(new_msg("tiktok", "member".into(), user, "Joined!".into(), avatar, None, false, None, None, None, None));
             }
             Ok(_) => {}
             Err(_) => {
@@ -334,6 +449,7 @@ mod tests {
         let h = state.history.lock().unwrap();
         assert_eq!(h.len(), 1);
         assert_eq!(h[0].platform, "youtube");
+        assert_eq!(h[0].msg_type, "chat");
         assert_eq!(h[0].text, "Halo dari chat demo 👋");
         assert!(!h[0].color.is_empty());
         drop(h);

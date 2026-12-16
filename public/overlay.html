@@ -29,6 +29,9 @@
   .msg.youtube .tag { background:#ff0000; }
   .msg .name { font-weight:700; color:var(--name-color); flex:none; }
   .msg .text { overflow-wrap:anywhere; min-width:0; }
+  .msg.gift { background:rgba(139,92,246,.65); }
+  .msg.member { background:rgba(16,185,129,.55); }
+  .msg img.gift-icon { width:1.5em; height:1.5em; object-fit:contain; flex:none; margin-left:-4px; }
 </style>
 </head>
 <body>
@@ -49,6 +52,10 @@ function applyConfig(c) {
 function add(m) {
   const el = document.createElement('div');
   el.className = 'msg ' + (m.platform === 'youtube' ? 'youtube' : 'tiktok');
+  
+  // gift/member class
+  if (m.msg_type === 'gift') el.classList.add('gift');
+  else if (m.msg_type === 'member') el.classList.add('member');
 
   if (cfg.showAvatar && m.avatar) {
     const img = document.createElement('img');
@@ -68,6 +75,17 @@ function add(m) {
   name.className = 'name';
   name.style.color = m.color || '';
   name.textContent = (m.owner ? '👑 ' : '') + m.user;
+  
+  // gift icon
+  if (m.gift_image) {
+    const giftImg = document.createElement('img');
+    giftImg.className = 'gift-icon';
+    giftImg.src = m.gift_image;
+    giftImg.referrerPolicy = 'no-referrer';
+    giftImg.onerror = () => giftImg.remove();
+    el.append(giftImg);
+  }
+  
   const text = document.createElement('span');
   text.className = 'text';
   text.textContent = ': ' + m.text;
