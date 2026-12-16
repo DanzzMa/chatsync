@@ -14,22 +14,21 @@ impl Default for ChatSyncGui {
         let port = 6975;
         let mut status = "Server berjalan di port 6975".to_string();
         
-        let child = match Command::new(std::env::current_exe().unwrap_or_else(|_| "chatsync".into()))
+        let exe = std::env::current_exe().unwrap_or_else(|_| "chatsync.exe".into());
+        let child = match Command::new(&exe)
             .arg("--server")
             .spawn()
         {
             Ok(c) => Some(c),
-            Err(e) => {
-                match Command::new("./target/release/chatsync").arg("--server").spawn() {
+            Err(_) => {
+                match Command::new("chatsync.exe")
+                    .arg("--server")
+                    .spawn()
+                {
                     Ok(c2) => Some(c2),
-                    Err(e2) => {
-                        match Command::new("chatsync.exe").arg("--server").spawn() {
-                            Ok(c3) => Some(c3),
-                            Err(e3) => {
-                                status = format!("Gagal start server: {} / {} / {}", e, e2, e3);
-                                None
-                            }
-                        }
+                    Err(e) => {
+                        status = format!("Gagal start server: {}", e);
+                        None
                     }
                 }
             }
