@@ -97,7 +97,10 @@ function add(m) {
 }
 
 fetch('/config').then(r => r.json()).then(applyConfig).catch(() => {});
-const es = new EventSource('/events');
+// Filter OBS source via URL: /?type=gift or /?platform=youtube
+const filter = new URLSearchParams(location.search);
+const qs = filter.toString();
+const es = new EventSource('/events' + (qs ? '?' + qs : ''));
 es.onmessage = (e) => {
   try { add(JSON.parse(e.data)); } catch (_) { /* ignore malformed frame */ }
 };

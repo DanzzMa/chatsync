@@ -71,7 +71,9 @@ struct Msg {
 }
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
-const COLORS: [&str; 7] = ["#FE2C55", "#25F4EE", "#FFD166", "#8B5CF6", "#34D399", "#F472B6", "#60A5FA"];
+const COLORS: [&str; 7] = [
+    "#FE2C55", "#25F4EE", "#FFD166", "#8B5CF6", "#34D399", "#F472B6", "#60A5FA",
+];
 
 fn color_of(name: &str) -> String {
     let mut h: i64 = 0;
@@ -94,7 +96,10 @@ fn new_msg(
     gift_amount: Option<String>,
     gift_image: Option<String>,
 ) -> Msg {
-    let ts = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
     Msg {
         id: format!("{ts}-{seq}"),
@@ -151,10 +156,15 @@ async fn api_config(State(state): State<AppState>) -> Json<Config> {
     Json(cfg)
 }
 
-async fn api_settings(State(_state): State<AppState>, Json(new_cfg): Json<Config>) -> Result<&'static str, (axum::http::StatusCode, String)> {
+async fn api_settings(
+    State(_state): State<AppState>,
+    Json(new_cfg): Json<Config>,
+) -> Result<&'static str, (axum::http::StatusCode, String)> {
     // ponytail: in-memory only, no persist. Add fs::write("config.json") for real save.
-    let raw = serde_json::to_string_pretty(&new_cfg).map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
-    std::fs::write("config.json", raw).map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let raw = serde_json::to_string_pretty(&new_cfg)
+        .map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+    std::fs::write("config.json", raw)
+        .map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Ok("ok")
 }
 
@@ -168,16 +178,81 @@ struct DemoQuery {
 }
 
 async fn demo(State(state): State<AppState>, Query(q): Query<DemoQuery>) -> &'static str {
-    let platform = if q.platform.as_deref() == Some("youtube") { "youtube" } else { "tiktok" };
-    push(&state, new_msg(platform, "chat".into(), "contoh_user".into(), "Halo dari chat demo 👋".into(), None, None, false, None, None, None, None));
+    let platform = if q.platform.as_deref() == Some("youtube") {
+        "youtube"
+    } else {
+        "tiktok"
+    };
+    push(
+        &state,
+        new_msg(
+            platform,
+            "chat".into(),
+            "contoh_user".into(),
+            "Halo dari chat demo 👋".into(),
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            None,
+        ),
+    );
     "ok"
 }
 
-async fn events(State(state): State<AppState>) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+#[derive(Deserialize)]
+struct EventsQuery {
+    #[serde(rename = "type")]
+    msg_type: Option<String>, // "chat" | "gift" | "member"
+    platform: Option<String>, // "tiktok" | "youtube"
+}
+
+async fn events(
+    State(state): State<AppState>,
+    Query(q): Query<EventsQuery>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
     // ponytail: SSE, one-way only. Add WebSocket only if overlay must push back.
     let past: Vec<Msg> = state.history.lock().map(|h| h.clone()).unwrap_or_default();
-    let replay = stream_iter(past.into_iter().map(to_event));
-    let live = BroadcastStream::new(state.tx.subscribe()).filter_map(|r| r.ok().map(to_event));
+
+    // filter past
+    let filtered_past: Vec<Msg> = past
+        .into_iter()
+        .filter(|m| {
+            if let Some(ref t) = q.msg_type {
+                if m.msg_type != *t {
+                    return false;
+                }
+            }
+            if let Some(ref p) = q.platform {
+                if m.platform != *p {
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+
+    let replay = stream_iter(filtered_past.into_iter().map(to_event));
+
+    let type_filter = q.msg_type.clone();
+    let platform_filter = q.platform.clone();
+
+    let live = BroadcastStream::new(state.tx.subscribe())
+        .filter_map(move |r| {
+            let msg = r.ok()?;
+            let type_ok = type_filter.as_ref().map_or(true, |t| msg.msg_type == *t);
+            let platform_ok = platform_filter
+                .as_ref()
+                .map_or(true, |p| msg.platform == *p);
+            if type_ok && platform_ok {
+                Some(msg)
+            } else {
+                None
+            }
+        })
+        .map(to_event);
     Sse::new(replay.chain(live))
 }
 
@@ -186,7 +261,7 @@ fn yt_chat_handler(tx: broadcast::Sender<Msg>) -> impl Fn(ChatItem) {
         let user = item.author.name.clone().unwrap_or_else(|| "?".into());
         let avatar = item.author.thumbnail.as_ref().map(|t| t.url.clone());
         let badge = item.author.badge.as_ref().map(|b| b.label.clone());
-        
+
         // superchat
         if let Some(sc) = &item.superchat {
             let text = format!("💰 {}", sc.amount);
@@ -206,18 +281,26 @@ fn yt_chat_handler(tx: broadcast::Sender<Msg>) -> impl Fn(ChatItem) {
             ));
             return;
         }
-        
+
         // membership
         if item.is_membership {
-            let text: String = item.message.iter().map(|m| match m {
-                MessageItem::Text(t) => t.clone(),
-                MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
-            }).collect();
+            let text: String = item
+                .message
+                .iter()
+                .map(|m| match m {
+                    MessageItem::Text(t) => t.clone(),
+                    MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
+                })
+                .collect();
             let _ = tx.send(new_msg(
                 "youtube",
                 "member".into(),
                 user,
-                if text.is_empty() { "New member!".into() } else { text },
+                if text.is_empty() {
+                    "New member!".into()
+                } else {
+                    text
+                },
                 avatar,
                 badge,
                 item.is_owner,
@@ -228,17 +311,21 @@ fn yt_chat_handler(tx: broadcast::Sender<Msg>) -> impl Fn(ChatItem) {
             ));
             return;
         }
-        
+
         // regular chat
-        let text: String = item.message.iter().map(|m| match m {
-            MessageItem::Text(t) => t.clone(),
-            MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
-        }).collect();
-        
+        let text: String = item
+            .message
+            .iter()
+            .map(|m| match m {
+                MessageItem::Text(t) => t.clone(),
+                MessageItem::Emoji(e) => e.emoji_text.clone().unwrap_or_default(),
+            })
+            .collect();
+
         if text.is_empty() {
             return;
         }
-        
+
         let _ = tx.send(new_msg(
             "youtube",
             "chat".into(),
@@ -262,7 +349,10 @@ async fn youtube_task(cfg: Youtube, tx: broadcast::Sender<Msg>) {
     let on_end = || println!("[YT] end");
 
     let live_url = if !cfg.handle.is_empty() {
-        format!("https://www.youtube.com/@{}/live", cfg.handle.trim_start_matches('@'))
+        format!(
+            "https://www.youtube.com/@{}/live",
+            cfg.handle.trim_start_matches('@')
+        )
     } else if !cfg.channel_id.is_empty() {
         format!("https://www.youtube.com/channel/{}/live", cfg.channel_id)
     } else {
@@ -300,24 +390,78 @@ async fn tiktok_task(username: String, tx: broadcast::Sender<Msg>) {
     loop {
         match stream.next_event().await {
             Ok(TikTokLiveEvent::Chat(m)) => {
-                let user = m.user.as_ref().map(|u| {
-                    if u.nickname.is_empty() { format!("user{}", u.user_id) } else { u.nickname.clone() }
-                }).unwrap_or_else(|| "?".into());
-                let avatar = m.user.as_ref()
-                    .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
+                let user = m
+                    .user
+                    .as_ref()
+                    .map(|u| {
+                        if u.nickname.is_empty() {
+                            format!("user{}", u.user_id)
+                        } else {
+                            u.nickname.clone()
+                        }
+                    })
+                    .unwrap_or_else(|| "?".into());
+                let avatar = m
+                    .user
+                    .as_ref()
+                    .and_then(|u| {
+                        u.avatar_thumb
+                            .as_ref()
+                            .or(u.avatar_medium.as_ref())
+                            .or(u.avatar_large.as_ref())
+                    })
                     .and_then(|img| img.url_list.first().cloned());
-                let _ = tx.send(new_msg("tiktok", "chat".into(), user, m.comment, avatar, None, false, None, None, None, None));
+                let _ = tx.send(new_msg(
+                    "tiktok",
+                    "chat".into(),
+                    user,
+                    m.comment,
+                    avatar,
+                    None,
+                    false,
+                    None,
+                    None,
+                    None,
+                    None,
+                ));
             }
             Ok(TikTokLiveEvent::Gift(g)) => {
-                let user = g.user.as_ref().map(|u| {
-                    if u.nickname.is_empty() { format!("user{}", u.user_id) } else { u.nickname.clone() }
-                }).unwrap_or_else(|| "?".into());
-                let avatar = g.user.as_ref()
-                    .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
+                let user = g
+                    .user
+                    .as_ref()
+                    .map(|u| {
+                        if u.nickname.is_empty() {
+                            format!("user{}", u.user_id)
+                        } else {
+                            u.nickname.clone()
+                        }
+                    })
+                    .unwrap_or_else(|| "?".into());
+                let avatar = g
+                    .user
+                    .as_ref()
+                    .and_then(|u| {
+                        u.avatar_thumb
+                            .as_ref()
+                            .or(u.avatar_medium.as_ref())
+                            .or(u.avatar_large.as_ref())
+                    })
                     .and_then(|img| img.url_list.first().cloned());
-                let gift_name = g.gift_details.as_ref().map(|d| d.gift_name.clone()).filter(|s| !s.is_empty());
-                let gift_image = g.gift_details.as_ref().and_then(|d| d.icon.as_ref()).and_then(|i| i.url_list.first().cloned());
-                let count = if g.repeat_count > 0 { g.repeat_count } else { 1 };
+                let gift_name = g
+                    .gift_details
+                    .as_ref()
+                    .map(|d| d.gift_name.clone())
+                    .filter(|s| !s.is_empty());
+                let gift_image = g
+                    .gift_details
+                    .as_ref()
+                    .and_then(|d| d.icon.as_ref())
+                    .and_then(|i| i.url_list.first().cloned());
+                let count = if g.repeat_count > 0 {
+                    g.repeat_count
+                } else {
+                    1
+                };
                 let text = if let Some(ref name) = gift_name {
                     format!("🎁 {} x{}", name, count)
                 } else {
@@ -338,13 +482,40 @@ async fn tiktok_task(username: String, tx: broadcast::Sender<Msg>) {
                 ));
             }
             Ok(TikTokLiveEvent::Join(m)) => {
-                let user = m.user.as_ref().map(|u| {
-                    if u.nickname.is_empty() { format!("user{}", u.user_id) } else { u.nickname.clone() }
-                }).unwrap_or_else(|| "?".into());
-                let avatar = m.user.as_ref()
-                    .and_then(|u| u.avatar_thumb.as_ref().or(u.avatar_medium.as_ref()).or(u.avatar_large.as_ref()))
+                let user = m
+                    .user
+                    .as_ref()
+                    .map(|u| {
+                        if u.nickname.is_empty() {
+                            format!("user{}", u.user_id)
+                        } else {
+                            u.nickname.clone()
+                        }
+                    })
+                    .unwrap_or_else(|| "?".into());
+                let avatar = m
+                    .user
+                    .as_ref()
+                    .and_then(|u| {
+                        u.avatar_thumb
+                            .as_ref()
+                            .or(u.avatar_medium.as_ref())
+                            .or(u.avatar_large.as_ref())
+                    })
                     .and_then(|img| img.url_list.first().cloned());
-                let _ = tx.send(new_msg("tiktok", "member".into(), user, "Joined!".into(), avatar, None, false, None, None, None, None));
+                let _ = tx.send(new_msg(
+                    "tiktok",
+                    "member".into(),
+                    user,
+                    "Joined!".into(),
+                    avatar,
+                    None,
+                    false,
+                    None,
+                    None,
+                    None,
+                    None,
+                ));
             }
             Ok(_) => {}
             Err(_) => {
@@ -384,7 +555,10 @@ async fn main() {
         tokio::spawn(youtube_task(cfg.youtube.clone(), tx.clone()));
     }
 
-    let port = std::env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(cfg.port);
+    let port = std::env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(cfg.port);
     let app = Router::new()
         .route("/", get(index))
         .route("/settings", get(settings_page))
@@ -396,7 +570,9 @@ async fn main() {
         .with_state(state);
 
     println!("OBS Browser Source: http://127.0.0.1:{port}/");
-    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await.unwrap();
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port))
+        .await
+        .unwrap();
     axum::serve(listener, app).await.unwrap();
 }
 
@@ -408,11 +584,14 @@ mod tests {
     use tower::ServiceExt;
 
     fn test_state() -> AppState {
-        let cfg: Config = serde_json::from_str(r#"{
+        let cfg: Config = serde_json::from_str(
+            r#"{
             "port":6975,"tiktok":{"username":""},"youtube":{"channelId":"","handle":""},
             "display":{"max":40,"ttl":20,"fontSize":28,"fontFamily":"sans-serif",
             "align":"left","theme":"dark","showAvatar":true,"showPlatform":true}
-        }"#).unwrap();
+        }"#,
+        )
+        .unwrap();
         let (tx, _) = broadcast::channel(16);
         AppState {
             tx,
@@ -444,7 +623,15 @@ mod tests {
     #[tokio::test]
     async fn demo_masuk_history_dan_config_terservir() {
         let state = test_state();
-        let res = app(state.clone()).oneshot(Request::builder().uri("/demo?platform=youtube").body(Body::empty()).unwrap()).await.unwrap();
+        let res = app(state.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/demo?platform=youtube")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         assert_eq!(res.status(), 200);
         let h = state.history.lock().unwrap();
         assert_eq!(h.len(), 1);
@@ -454,7 +641,15 @@ mod tests {
         assert!(!h[0].color.is_empty());
         drop(h);
 
-        let res = app(state.clone()).oneshot(Request::builder().uri("/config").body(Body::empty()).unwrap()).await.unwrap();
+        let res = app(state.clone())
+            .oneshot(
+                Request::builder()
+                    .uri("/config")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
         let body = axum::body::to_bytes(res.into_body(), 1024).await.unwrap();
         let cfg: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(cfg["fontSize"], 28);
