@@ -175,6 +175,10 @@ async fn index(State(state): State<AppState>) -> Html<String> {
     Html(state.overlay.as_ref().clone())
 }
 
+async fn popout_page(State(state): State<AppState>) -> Html<String> {
+    Html(state.overlay.as_ref().clone())
+}
+
 async fn settings_page(State(state): State<AppState>) -> Html<String> {
     Html(state.settings_html.clone())
 }
@@ -589,6 +593,7 @@ async fn main() {
         .unwrap_or(cfg.port);
     let app = Router::new()
         .route("/", get(index))
+        .route("/popout", get(popout_page))
         .route("/settings", get(settings_page))
         .route("/api/config", get(api_config))
         .route("/api/settings", axum::routing::post(api_settings))

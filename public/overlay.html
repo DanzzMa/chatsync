@@ -7,6 +7,13 @@
   :root { --font-size:28px; --font-family:system-ui,sans-serif; --align:flex-start; --name-color:#fff; --text-color:#fff; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:transparent; overflow:hidden; }
+  #search-bar {
+    position: fixed; top: 12px; right: 16px; z-index: 999;
+    padding: 6px 12px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px; color: #fff; font-size: 14px; outline: none; backdrop-filter: blur(4px);
+    display: none; width: 220px;
+  }
+  body.has-search #search-bar { display: block; }
   #chat {
     position:absolute; inset:0; display:flex; flex-direction:column;
     justify-content:flex-end; align-items:var(--align); gap:8px;
@@ -41,6 +48,7 @@
 </style>
 </head>
 <body>
+<input type="text" id="search-bar" placeholder="Cari pesan... (Ctrl+F)">
 <div id="chat"></div>
 <script>
 const box = document.getElementById('chat');
@@ -70,12 +78,34 @@ function speak(m) {
   speechSynthesis.speak(utterance);
 }
 
-function add(m) {
-  speak(m);
+// Popout mode or search shortcut Ctrl+F
+if (location.pathname === '/popout') {
+  document.body.classList.add('has-search');
+  document.body.style.background = '#0a0a0e';
+}
+
+const searchBar = document.getElementById('search-bar');
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    document.body.classList.toggle('has-search');
+    if (document.body.classList.contains('has-search')) searchBar.focus();
+  }
+});
+
+let allMessages = [];
+
+searchBar.addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  box.innerHTML = '';
+  const filtered = allMessages.filter(m => m.user.toLowerCase().includes(q) || m.text.toLowerCase().includes(q));
+  filtered.forEach(m => appendMsgEl(m));
+});
+
+function appendMsgEl(m) {
   const el = document.createElement('div');
   el.className = 'msg ' + (m.platform === 'youtube' ? 'youtube' : 'tiktok');
   
-  // gift/member class
   if (m.msg_type === 'gift') el.classList.add('gift');
   else if (m.msg_type === 'member') el.classList.add('member');
 
@@ -98,7 +128,6 @@ function add(m) {
   name.style.color = m.color || '';
   name.textContent = (m.owner ? '👑 ' : '') + m.user;
   
-  // gift icon
   if (m.gift_image) {
     const giftImg = document.createElement('img');
     giftImg.className = 'gift-icon';
@@ -115,7 +144,21 @@ function add(m) {
 
   box.append(el);
   while (box.children.length > cfg.max) box.firstElementChild.remove();
-  setTimeout(() => el.remove(), cfg.ttl * 1000);
+}
+
+function add(m) {
+  speak(m);
+  allMessages.push(m);
+  if (allMessages.length > 500) allMessages.shift();
+  
+  // if search active and filtering, check if match
+  const q = searchBar.value.toLowerCase();
+  if (q && !m.user.toLowerCase().includes(q) && !m.text.toLowerCase().includes(q)) {
+    return;
+  }
+  
+  appendMsgEl(m);
+  box.scrollTop = box.scrollHeight;
 }
 
 fetch('/config').then(r => r.json()).then(applyConfig).catch(() => {});
