@@ -23,8 +23,13 @@ impl Default for ChatSyncGui {
                 match Command::new("./target/release/chatsync").arg("--server").spawn() {
                     Ok(c2) => Some(c2),
                     Err(e2) => {
-                        status = format!("Gagal start server: {} / {}", e, e2);
-                        None
+                        match Command::new("chatsync.exe").arg("--server").spawn() {
+                            Ok(c3) => Some(c3),
+                            Err(e3) => {
+                                status = format!("Gagal start server: {} / {} / {}", e, e2, e3);
+                                None
+                            }
+                        }
                     }
                 }
             }
@@ -58,8 +63,8 @@ impl eframe::App for ChatSyncGui {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 10.0;
                 
-                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("🌐  Buka Overlay OBS di Browser")).clicked() {
-                    let _ = opener::open(format!("http://127.0.0.1:{}", self.server_port));
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("🌐  Buka Studio Chat Dashboard")).clicked() {
+                    let _ = opener::open(format!("http://127.0.0.1:{}/studio", self.server_port));
                 }
 
                 if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("⚙️  Buka Pengaturan (Settings)")).clicked() {
@@ -68,6 +73,10 @@ impl eframe::App for ChatSyncGui {
 
                 if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("💬  Buka Popout Chat Window")).clicked() {
                     let _ = opener::open(format!("http://127.0.0.1:{}/popout", self.server_port));
+                }
+
+                if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("📺  Buka OBS Overlay")).clicked() {
+                    let _ = opener::open(format!("http://127.0.0.1:{}", self.server_port));
                 }
             });
 
