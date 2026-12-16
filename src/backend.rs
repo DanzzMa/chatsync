@@ -28,6 +28,18 @@ struct Config {
     tts: Tts,
 }
 
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            port: 6975,
+            tiktok: TikTok::default(),
+            youtube: Youtube::default(),
+            display: Display::default(),
+            tts: Tts::default(),
+        }
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Tts {
@@ -48,17 +60,18 @@ impl Default for Tts {
     }
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize, Default)]
 struct TikTok {
     username: String,
     #[serde(rename = "eulerApiKey", default)]
     euler_api_key: String,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize, Default)]
 struct Youtube {
-    #[serde(rename = "channelId")]
+    #[serde(rename = "channelId", default)]
     channel_id: String,
+    #[serde(default)]
     handle: String,
 }
 
@@ -75,6 +88,22 @@ struct Display {
     show_platform: bool,
     #[serde(default = "default_template")]
     template: String,
+}
+
+impl Default for Display {
+    fn default() -> Self {
+        Self {
+            max: 50,
+            ttl: 300,
+            font_size: 14,
+            font_family: "sans-serif".into(),
+            align: "left".into(),
+            theme: "dark".into(),
+            show_avatar: true,
+            show_platform: true,
+            template: "clean".into(),
+        }
+    }
 }
 
 fn default_template() -> String {
@@ -566,8 +595,8 @@ async fn tiktok_task(username: String, tx: broadcast::Sender<Msg>) {
 }
 
 pub async fn run_server() -> Result<(), Box<dyn std::error::Error>> {
-    let raw = std::fs::read_to_string("config.json").expect("config.json tidak ditemukan");
-    let cfg: Config = serde_json::from_str(&raw).expect("config.json invalid");
+    let raw = std::fs::read_to_string("config.json").unwrap_or_else(|_| "{}".into());
+    let cfg: Config = serde_json::from_str(&raw).unwrap_or_default();
     let overlay = std::fs::read_to_string("public/overlay.html")
         .unwrap_or_else(|_| include_str!("../public/overlay.html").to_string());
     let settings_html = std::fs::read_to_string("public/settings.html")
