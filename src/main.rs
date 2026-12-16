@@ -18,7 +18,7 @@ use tokio_stream::{iter as stream_iter, StreamExt};
 use youtube_chat::item::{ChatItem, MessageItem};
 use youtube_chat::live_chat::LiveChatClientBuilder;
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct Config {
     port: u16,
     tiktok: TikTok,
@@ -26,12 +26,12 @@ struct Config {
     display: Display,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct TikTok {
     username: String,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct Youtube {
     #[serde(rename = "channelId")]
     channel_id: String,
@@ -97,6 +97,7 @@ struct AppState {
     history: Arc<Mutex<Vec<Msg>>>,
     config: Arc<Config>,
     overlay: Arc<String>,
+    settings_html: String,
 }
 
 fn push(state: &AppState, msg: Msg) {
@@ -116,6 +117,22 @@ fn to_event(msg: Msg) -> Result<Event, Infallible> {
 
 async fn index(State(state): State<AppState>) -> Html<String> {
     Html(state.overlay.as_ref().clone())
+}
+
+async fn settings_page(State(state): State<AppState>) -> Html<String> {
+    Html(state.settings_html.clone())
+}
+
+async fn api_config(State(state): State<AppState>) -> Json<Config> {
+    let cfg = (*state.config).clone();
+    Json(cfg)
+}
+
+async fn api_settings(State(_state): State<AppState>, Json(new_cfg): Json<Config>) -> Result<&'static str, (axum::http::StatusCode, String)> {
+    // ponytail: in-memory only, no persist. Add fs::write("config.json") for real save.
+    let raw = serde_json::to_string_pretty(&new_cfg).map_err(|e| (axum::http::StatusCode::BAD_REQUEST, e.to_string()))?;
+    std::fs::write("config.json", raw).map_err(|e| (axum::http::StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    Ok("ok")
 }
 
 async fn config_handler(State(state): State<AppState>) -> Json<Display> {
@@ -229,6 +246,8 @@ async fn main() {
     let cfg: Config = serde_json::from_str(&raw).expect("config.json invalid");
     let overlay = std::fs::read_to_string("public/overlay.html")
         .unwrap_or_else(|_| include_str!("../public/overlay.html").to_string());
+    let settings_html = std::fs::read_to_string("public/settings.html")
+        .unwrap_or_else(|_| include_str!("../public/settings.html").to_string());
 
     let (tx, _) = broadcast::channel(256);
     let state = AppState {
@@ -236,6 +255,7 @@ async fn main() {
         history: Arc::new(Mutex::new(Vec::new())),
         config: Arc::new(cfg.clone()),
         overlay: Arc::new(overlay),
+        settings_html,
     };
 
     if cfg.tiktok.username.is_empty() {
@@ -252,6 +272,9 @@ async fn main() {
     let port = std::env::var("PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(cfg.port);
     let app = Router::new()
         .route("/", get(index))
+        .route("/settings", get(settings_page))
+        .route("/api/config", get(api_config))
+        .route("/api/settings", axum::routing::post(api_settings))
         .route("/config", get(config_handler))
         .route("/events", get(events))
         .route("/demo", get(demo))
@@ -281,12 +304,16 @@ mod tests {
             history: Arc::new(Mutex::new(Vec::new())),
             config: Arc::new(cfg),
             overlay: Arc::new(include_str!("../public/overlay.html").to_string()),
+            settings_html: String::new(),
         }
     }
 
     fn app(state: AppState) -> Router {
         Router::new()
             .route("/", get(index))
+            .route("/settings", get(settings_page))
+            .route("/api/config", get(api_config))
+            .route("/api/settings", axum::routing::post(api_settings))
             .route("/config", get(config_handler))
             .route("/events", get(events))
             .route("/demo", get(demo))
